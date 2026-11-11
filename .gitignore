@@ -11,6 +11,7 @@ ENV/
 
 # Налаштування VS Code
 .vscode/
+.pylintrc
 
 # Кеш Python (тимчасові файли компіляції)
 **/__pycache__/

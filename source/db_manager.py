@@ -1,13 +1,13 @@
-from flask import g, send_file
+# import os
+# import io
 import sqlite3
-import os
-import io
-from flsite import app
+from flask import g
 
 # З'єднання з БД
 
 
 def connect_db():
+    from flsite import app
     conn = sqlite3.connect(app.config['DATABASE'])
     conn.row_factory = sqlite3.Row
     print('conn:', conn)
@@ -21,14 +21,8 @@ def get_db():
     return g.link_db
 
 
-@app.teardown_appcontext
-# Закриваємо з'єднання з БД при знищення контексту додатка
-def close_db(error):
-    if hasattr(g, 'link_db'):
-        g.link_db.close()
-
-
 def create_db():
+    from flsite import app
     db = connect_db()
     with app.open_resource('sq_db.sql', mode='r') as f:
         db.cursor().executescript(f.read())

@@ -1,10 +1,9 @@
-
-from flask import Flask, render_template, url_for, request, flash, g, send_file, abort, redirect, make_response, session
-import sqlite3
 import os
 import io
+import sqlite3
+from flask import Flask, render_template, url_for, request, flash, send_file, abort, redirect, make_response, g
 from dotenv import load_dotenv
-from source.db_manager import *
+from source.db_manager import get_db, FDataBase
 
 # 1. Дані авторизації
 load_dotenv()
@@ -113,9 +112,9 @@ def admin():
         # Перевірка розширення файлу (дозволяємо лише jpg, jpeg, png)
         if file.filename:
             filename = file.filename.lower()
-        if not (filename.endswith('.jpg') or filename.endswith('.jpeg') or filename.endswith('.png')):
-            flash("Недопустимий формат файлу! Дозволено лише .jpg, .jpeg, .png")
-            return render_template('admin.html', menu=menu)
+            if not (filename.endswith('.jpg') or filename.endswith('.jpeg') or filename.endswith('.png')):
+                flash("Недопустимий формат файлу! Дозволено лише .jpg, .jpeg, .png")
+                return render_template('admin.html', menu=menu)
 
         try:
             # 3. Зчитуємо файл у байтовий формат прямо з оперативної пам'яті
@@ -132,8 +131,12 @@ def admin():
             else:
                 flash("Помилка при збереженні в базу даних.")
 
-        except Exception as e:
-            flash(f"Помилка обробки файлу: {e}")
+        except OSError as e:
+            # Обробка помилок читання файлу
+            flash(f"Помилка зчитування файлу картинки: {e}")
+
+        except sqlite3.Error as e:
+            flash(f"Помилка бази даних при додаванні товару: {e}")
 
     return render_template('admin.html', menu=menu)
 
@@ -157,8 +160,15 @@ def logout():
 
 
 @app.errorhandler(404)
-def page_not_found(error):
+def page_not_found(_):
     return "Сторінка не знайдена", 404
+
+
+@app.teardown_appcontext
+# Закриваємо з'єднання з БД при знищення контексту додатка
+def close_db(_):
+    if hasattr(g, 'link_db'):
+        g.link_db.close()
 
 
 if __name__ == '__main__':
