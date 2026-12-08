@@ -1,16 +1,16 @@
- <!-- templates/contact.html -->
+<!-- templates/contact.html -->
 {% extends 'base.html' %}
 
 {% block title %}Форма зворотного зв'язку{% endblock %}
 
 <!-- Заповнюємо віконце стилів для цієї сторінки -->
 {% block styles %}
-    <link type="text/css" href="{{ url_for('static', filename='css/style_contact.css') }}" rel="stylesheet">
+<link type="text/css" href="{{ url_for('static', filename='css/style_contact.css') }}" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
 <!-- ДОБАВЛЯЕМ ЭТОТ КОНТЕЙНЕР -->
-<div class="container"> 
+<div class="container">
     <div class="form-container">
         <h2>Напишіть нам</h2>
 
@@ -19,28 +19,60 @@
         {% endfor %}
 
         <form action="/contact" method="POST">
+            {{ form.hidden_tag() }}
             <!-- Поле для введення імені -->
             <div class="form-group">
+                {{ form.username.label() }}
+                {% if form.username.errors %}
+                {{ form.username(class="flash", placeholder="Ваше ім'я") }}
+                <span class="flash">
+                    {% for e in form.username.errors %}
+                    {{ e }}
+                    {% endfor %}
+                </span>
+                {% else %}
+                {{ form.username(placeholder="Ваше ім'я") }}
+                {% endif %}
+
+            </div>
+            <!-- <div class="form-group">
                 <label for="username">Ім'я</label>
                 <input type="text" id="username" name="username" placeholder="Ваше ім'я" required>
-            </div>
+            </div> -->
 
             <!-- Поле для введення Email -->
             <div class="form-group">
+                {{ form.email.label() }}
+                {% if form.email.errors %}
+                {{ form.email(class="flash") }}
+                <span class="flash">
+                    {% for e in form.email.errors %}
+                    {{ e }}
+                    {% endfor %}
+                </span>
+                {% else %}
+                {{ form.email() }}
+                {% endif %}
+
+            </div>
+            <!-- <div class="form-group">
                 <label for="email">Електронна пошта (Email)</label>
                 <input type="email" id="email" name="email" placeholder="example@mail.com" required>
-            </div>
+            </div> -->
 
             <!-- Поле для введення повідомлення -->
-            <div class="form-group">
+            <div class="form-group">{{ form.message.label() }} {{ form.message(
+                placeholder="Введіть ваше повідомлення тут...") }}</div>
+            <!-- <div class="form-group">
                 <label for="message">Повідомлення</label>
-                <textarea id="message" name="message" placeholder="Введіть ваше повідомлення тут..." required></textarea>
-            </div>
+                <textarea id="message" name="message" placeholder="Введіть ваше повідомлення тут..."
+                    required></textarea>
+            </div> -->
 
             <!-- Кнопка відправки -->
-            <button type="submit" class="submit-btn">Відправити</button>
+            <div>{{ form.submit(class="submit-btn") }}</div>
+            <!-- <button type="submit" class="submit-btn">Відправити</button> -->
         </form>
     </div>
 </div>
 {% endblock %}
-

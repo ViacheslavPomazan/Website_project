@@ -3,7 +3,15 @@ import io
 import sqlite3
 from flask import Flask, render_template, url_for, request, flash, send_file, abort, redirect, make_response, g
 from dotenv import load_dotenv
-from source.db_manager import get_db, FDataBase
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+# from source.config import app, db
+from source.db_lite_manager import get_db, FDataBase
+from source.forms import ContactForm
+from source.db_alchemy import DATABASE_URL
+from source.settings import Base
+from source.models_type_color import FeedbackMessage
 
 # 1. Дані авторизації
 load_dotenv()
@@ -17,6 +25,11 @@ app = Flask(__name__)
 app.config.from_object(__name__)
 # app.config['SECRET_KEY'] = 'c68310e032c7aa6aec8f5b01e475bb9b'
 app.config.update(dict(DATABASE=os.path.join(app.root_path, 'flsite.db')))
+
+app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
+
+db = SQLAlchemy(app, model_class=Base)
 
 menu = [{'name': 'Жіночий', 'url': 'women'},
         {'name': 'Чоловічий', 'url': 'men'},
@@ -46,23 +59,39 @@ def profile(username):
 
 @app.route('/contact', methods=['POST', 'GET'])
 def contact():
-    if request.method == 'POST':
-        if len(request.form['username']) < 2:
-            flash("Ім'я повинно мати більше одного символа.")
+    # from source.models import FeedbackMessage
+    form = ContactForm()
+    if form.validate_on_submit():
+        # Тут ваша логіка збереження або відправки даних
+        # with session_factory() as session:
+        new_message = FeedbackMessage(
+            username=form.data['username'], email=form.data['email'], message=form.data['message'])
+        try:
+            db.session.add(new_message)
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Не вдалося зберегти повідомлення. Спробуйте ще раз.", "error")
+            return render_template("contact.html", menu=menu, form=form)
 
-        if len(request.form['email']) < 6:
-            flash("Помилка відправки email")
-        else:
-            flash("Повідомлення відправлене")
-        print(request.form)
-    return render_template('contact.html', menu=menu)
+        flash('Повідомлення надіслано!')
+        return redirect(url_for('contact'))  # Очищає форму новим GET-запитом
+    # if request.method == 'POST':
+    # if len(request.form['username']) < 2:
+    #     flash("Ім'я повинно мати більше одного символа.")
+
+    # if len(request.form['email']) < 6:
+    #     flash("Помилка відправки email")
+    # else:
+    #     flash("Повідомлення відправлене")
+    return render_template('contact.html', menu=menu, form=form)
 
 
 @app.route('/')
 def index():
-    db = get_db()
+    db_lite = get_db()
     # print(g.link_db)
-    dbase = FDataBase(db)
+    dbase = FDataBase(db_lite)
 
     # print(url_for('index'))
 
@@ -75,8 +104,8 @@ def index():
 # Маршрут, який дістає картинку з БД і віддає її як файл
 @app.route('/image/<int:image_id>')
 def get_image(image_id):
-    db = get_db()
-    dbase = FDataBase(db)
+    db_lite = get_db()
+    dbase = FDataBase(db_lite)
 
     image_bytes = dbase.get_image_by_id(image_id)
 
@@ -121,8 +150,8 @@ def admin():
             image_bytes = file.read()
 
             # 4. Записуємо в базу даних
-            db = get_db()
-            dbase = FDataBase(db)
+            db_lite = get_db()
+            dbase = FDataBase(db_lite)
 
             if dbase.add_product(name, model, color, price, arrival_date, image_bytes):
                 flash("Товар успішно додано до бази даних!")
@@ -157,6 +186,18 @@ def logout():
     res = make_response("<h4>Ви більше не авторизований</h4>")
     res.set_cookie("logged", "", 0)
     return res
+
+
+@app.route('/feedback')
+def get_feedback():
+    message_list = []
+    try:
+        with app.app_context():
+            # 1. Отримати всі записи (список об'єктів FeedbackMessage)
+            message_list = db.session.scalars(select(FeedbackMessage)).all()
+    except SQLAlchemyError:
+        flash("Не вдалося отримати дані. Спробуйте ще раз.", "error")
+    return render_template('feedback.html', menu=menu, list=message_list)
 
 
 @app.errorhandler(404)
