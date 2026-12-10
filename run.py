@@ -17,14 +17,20 @@ from source.models_type_color import FeedbackMessage
 load_dotenv()
 
 # Конфігурація
-DATABASE = "/tmp/flsite.db"
-DEBUG = True
-SECRET_KEY = os.getenv("SECRET_KEY")
+# DATABASE = "/tmp/flsite.db"
+# DEBUG = True
+# SECRET_KEY = os.getenv("SECRET_KEY")
 
 app = Flask(__name__)
-app.config.from_object(__name__)
-# app.config['SECRET_KEY'] = 'c68310e032c7aa6aec8f5b01e475bb9b'
-app.config.update(dict(DATABASE=os.path.join(app.root_path, 'flsite.db')))
+# app.config.from_object(__name__)
+# app.config.update(dict(DATABASE=os.path.join(app.root_path, 'flsite.db')))
+
+# Основні налаштування в одному місці
+app.config.update(
+    DEBUG=True,
+    SECRET_KEY=os.getenv("SECRET_KEY"),
+    DATABASE=os.path.join(app.root_path, 'flsite.db')
+)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}

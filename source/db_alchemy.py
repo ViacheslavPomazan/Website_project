@@ -60,7 +60,7 @@ session_factory = sessionmaker(engine)
 
 
 def create_table():
-    from flsite import app, db
+    from run import app, db
     with app.app_context():
         db.drop_all()
         db.create_all()
@@ -68,7 +68,7 @@ def create_table():
 
 
 def add_base_colors():
-    from flsite import app, db
+    from run import app, db
     colors_data = [
         {"name": "Чорний", "code": "BLK", "hex_code": "#262626", "sort_order": 1},
         {"name": "Синій", "code": "BLU", "hex_code": "#366497", "sort_order": 2},
@@ -121,8 +121,8 @@ def add_base_colors():
 
 
 def add_product_type():
-    from flsite import app, db
-    product_type = ProductType(name="Куртка", code="JKT")
+    from run import app, db
+    product_type = ProductType(name="Пальто", code="COT")
     with app.app_context():
         try:
             db.session.add(product_type)
@@ -138,7 +138,7 @@ def add_product_type():
 
 
 def add_base_colors_ai():
-    from flsite import app, db
+    from run import app, db
     with app.app_context():
         exists = db.session.query(BaseColor).filter_by(name='Чорний').first()
         if not exists:
@@ -151,7 +151,7 @@ def add_base_colors_ai():
 
 
 def add_model_variant():
-    from flsite import app, db
+    from run import app, db
     model_variant = ModelVariant(
         model_id=3, base_color_id=1, color_name='Чорно-фіолетовий', price=4100)
     with app.app_context():
@@ -165,7 +165,7 @@ def add_model_variant():
 
 
 def add_model():
-    from flsite import app, db
+    from run import app, db
     model = ProductModel(
         model_code='Зк 1', brand='Darda', category=CategoryEnum.OUTERWEAR, product_type_id=1,
         gender=GenderEnum.WOMEN, season=SeasonEnum.WINTER, shell_material='Поліестер 100%', filling_material='Поліестер 100%')
@@ -181,7 +181,7 @@ def add_model():
 
 
 def add_variant_size():
-    from flsite import app, db
+    from run import app, db
     variant_size = VariantSize(
         variant_id=2, size_label='42', size_order=10, stock_qty=1)
     with app.app_context():
@@ -195,7 +195,7 @@ def add_variant_size():
 
 
 def get_model(sku_base):
-    from flsite import app, db
+    from run import app, db
     with app.app_context():
         # 2. Знаходимо потрібну модель у базі даних за sku_base
         model = db.session.execute(

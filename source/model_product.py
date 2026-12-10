@@ -1,3 +1,4 @@
+import os
 import re
 import enum
 from datetime import datetime
@@ -197,6 +198,15 @@ class ProductModel(Base):
         if self.image_path.startswith(("http://", "https://")):
             return self.image_path
         return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{self.image_path}"
+
+    @property
+    def thumb_url(self) -> str | None:
+        """Посилання на зменшене фото для каталогу (підставляє _thumb перед розширенням)."""
+        if not self.image_path:
+            return None
+        base, ext = os.path.splitext(self.image_path)
+        thumb_path = f"{base}_thumb{ext}"
+        return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{thumb_path}"
 
     def __repr__(self) -> str:
         return f"<ProductModel(id={self.id}, sku_base={self.sku_base!r}, model_code={self.model_code!r})>"

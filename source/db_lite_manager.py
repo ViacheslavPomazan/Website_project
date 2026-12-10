@@ -1,14 +1,14 @@
 # import os
 # import io
 import sqlite3
-from flask import g
+from flask import current_app, g
 
 # З'єднання з БД
 
 
 def connect_db():
-    from flsite import app
-    conn = sqlite3.connect(app.config['DATABASE'])
+    # from run import app
+    conn = sqlite3.connect(current_app.config['DATABASE'])
     conn.row_factory = sqlite3.Row
     print('conn:', conn)
     return conn
@@ -22,7 +22,7 @@ def get_db():
 
 
 def create_db():
-    from flsite import app
+    from run import app
     db = connect_db()
     with app.open_resource('sq_db.sql', mode='r') as f:
         db.cursor().executescript(f.read())

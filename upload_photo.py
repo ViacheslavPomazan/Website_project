@@ -7,7 +7,7 @@ from sqlalchemy import select
 from supabase import create_client
 
 # Імпортуйте ваш app, db та ProductModel
-from flsite import app, db
+from run import app, db
 from source.settings import SUPABASE_BUCKET, SUPABASE_KEY, SUPABASE_URL
 from source.model_product import ProductModel
 
