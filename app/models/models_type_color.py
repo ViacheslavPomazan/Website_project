@@ -77,7 +77,23 @@ class BaseColor(Base):
         return f"<BaseColor(id={self.id}, name={self.name!r}, hex_code={self.hex_code!r})>"
 
 
+class ProductCategory(Base):
+    __tablename__ = "product_categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+
+    # Розкоментуйте, коли додасте модель Models з полем product_type_id:
+    models: Mapped[list["ProductModel"]] = relationship(
+        back_populates="product_category")
+
+    def __repr__(self) -> str:
+        return f"<ProductCategory(id={self.id}, name={self.name!r}, slug={self.slug!r})>"
+
 # Генерація slug
+
+
 def generate_slug(_mapper, _connection, target):
     state = inspect(target)
     if not target.slug or state.attrs.name.history.has_changes():
@@ -89,7 +105,8 @@ event.listen(ProductType, "before_insert", generate_slug)
 event.listen(ProductType, "before_update", generate_slug)
 event.listen(BaseColor, "before_insert", generate_slug)
 event.listen(BaseColor, "before_update", generate_slug)
-
+event.listen(ProductCategory, "before_insert", generate_slug)
+event.listen(ProductCategory, "before_update", generate_slug)
 
 # class ModelVariant(Base):
 #     __tablename__ = "model_variants"

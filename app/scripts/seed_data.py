@@ -5,10 +5,11 @@ from app import create_app
 from app.extensions import db
 from app.models import (
     BaseColor,
-    CategoryEnum,
+    # CategoryEnum,
     GenderEnum,
     ModelVariant,
     ProductModel,
+    ProductCategory,
     ProductType,
     SeasonEnum,
     VariantSize,
@@ -86,11 +87,27 @@ def add_product_type(name: str = "Куртка", code: str = "JKT") -> None:
         print(f"Помилка БД при додаванні типу продукту: {e}")
 
 
+def add_product_category(name: str = "Верхній одяг") -> None:
+    product_category = ProductCategory(name=name)
+    try:
+        db.session.add(product_category)
+        db.session.commit()
+        print(f"Категорія продукту '{name}' додано успішно.")
+    except IntegrityError as e:
+        db.session.rollback()
+        print(
+            f"Не вдалося додати категорію продукту (можливо, вже існує): {e.orig}")
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        print(f"Помилка БД при додаванні категорії продукту: {e}")
+
+
 def add_model() -> None:
     model = ProductModel(
         model_code="Дк 149",
         brand="Terry",
-        category=CategoryEnum.OUTERWEAR,
+        product_category_id=1,
+        # category=CategoryEnum.OUTERWEAR,
         product_type_id=1,
         gender=GenderEnum.WOMEN,
         season=SeasonEnum.DEMI,
@@ -165,11 +182,12 @@ if __name__ == "__main__":
     app = create_app()
     with app.app_context():
         # Розкоментуйте потрібні функції перед запуском:
-        # recreate_tables()
-        # add_base_colors()
-        # add_product_type()
+        recreate_tables()
+        add_base_colors()
+        add_product_category()
+        add_product_type()
         add_model()
         # add_model_variant()
         # add_variant_size()
-        print(get_type())
-        print(get_model("JKT-TERR-ZK168"))
+        # print(get_type())
+        # print(get_model("JKT-TERR-ZK168"))

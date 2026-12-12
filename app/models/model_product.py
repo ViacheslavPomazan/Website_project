@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.extensions import Base
 from app.settings import Config
 if TYPE_CHECKING:
-    from app.models.models_type_color import ProductType
+    from app.models.models_type_color import ProductType, ProductCategory
     from app.models.models_variant_size import ModelVariant
 
 
@@ -85,8 +85,8 @@ def build_product_slug(
     return "-".join(fixed_parts)[:max_length].rstrip("-") or "product"
 
 
-class CategoryEnum(str, enum.Enum):
-    OUTERWEAR = "outerwear"
+# class CategoryEnum(str, enum.Enum):
+#     OUTERWEAR = "outerwear"
 
 
 class GenderEnum(str, enum.Enum):
@@ -103,9 +103,9 @@ class SeasonEnum(str, enum.Enum):
     SUMMER = "summer"
 
 
-CATEGORY_LABELS: dict[CategoryEnum, str] = {
-    CategoryEnum.OUTERWEAR: "Верхній одяг",
-}
+# CATEGORY_LABELS: dict[CategoryEnum, str] = {
+#     CategoryEnum.OUTERWEAR: "Верхній одяг",
+# }
 
 GENDER_LABELS: dict[GenderEnum, str] = {
     GenderEnum.MEN: "Чоловічий",
@@ -131,8 +131,13 @@ class ProductModel(Base):
     model_code: Mapped[str] = mapped_column(String(50), nullable=False)
     slug: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
-    category: Mapped[CategoryEnum] = mapped_column(
-        Enum(CategoryEnum, name="category_enum"),
+    # category: Mapped[CategoryEnum] = mapped_column(
+    #     Enum(CategoryEnum, name="category_enum"),
+    #     nullable=False,
+    #     index=True,
+    # )
+    product_category_id: Mapped[int] = mapped_column(
+        ForeignKey("product_categories.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
@@ -165,7 +170,7 @@ class ProductModel(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, index=True)
     is_new: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, index=True)
+        Boolean, nullable=False, default=True, index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -180,6 +185,8 @@ class ProductModel(Base):
     )
 
     product_type: Mapped["ProductType"] = relationship(back_populates="models")
+    product_category: Mapped["ProductCategory"] = relationship(
+        back_populates="models")
     variants: Mapped[list["ModelVariant"]] = relationship(
         back_populates="model",
         cascade="all, delete-orphan",
