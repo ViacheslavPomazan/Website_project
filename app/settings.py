@@ -16,7 +16,7 @@ class Config:
     """Базова конфігурація додатка Flask."""
 
     DEBUG = os.getenv("FLASK_DEBUG", "1") == "1"
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
+    SECRET_KEY = os.getenv("APP_SECRET_KEY", "dev-secret-key-change-me")
 
     # Стара база SQLite (лежить у корені проєкту поруч із run.py)
     DATABASE = str(BASE_DIR / "flsite.db")

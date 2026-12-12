@@ -1,0 +1,19 @@
+<!-- templates/feedback.html -->
+{% extends 'base.html' %}
+
+{% block title %}Повідомлення зворотного зв'язку{% endblock %}
+
+{% block content %}
+<ul style="list-style-type: disc; padding-left: 25px;">
+    {% for u in list %}
+    <li>
+        <strong>id: {{u.id}}</strong>
+        <ul style="list-style-type: circle; padding-left: 20px;">
+            <li>Ім'я: {{u.username}}</li>
+            <li>Email: {{u.email}}</li>
+            <li>Повідомлення: {{u.message}}</li>
+        </ul>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}
