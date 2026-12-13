@@ -1,8 +1,12 @@
 # Фабрика додатку create_app()
+from typing import TYPE_CHECKING
 from flask import Flask, g
+from flask_admin.contrib.sqla import ModelView
 
-from app.extensions import db  # admin, db, migrate
+from app.extensions import db, admin     # migrate
 from app.settings import Config
+if TYPE_CHECKING:
+    from app.models.models_type_color import ProductType
 
 
 def create_app(config_class: type[Config] = Config) -> Flask:
@@ -12,7 +16,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     # 1. Ініціалізація розширень
     db.init_app(app)
     # migrate.init_app(app, db)
-    # admin.init_app(app)
+    admin.init_app(app)
 
     # 2. Імпорт моделей для реєстрації метаданих у SQLAlchemy / Alembic
     from app import models  # noqa: F401  pylint: disable=import-outside-toplevel,unused-import
@@ -20,6 +24,9 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     # 3. Реєстрація адмін-панелі (Flask-Admin)
     # from app.admin import register_admin_views  # pylint: disable=import-outside-toplevel
     # register_admin_views(admin, db)
+
+    # from app.models.models_type_color import ProductType  # pylint: disable=import-outside-toplevel
+    admin.add_view(ModelView(models.ProductType, db.session))
 
     # 4. Реєстрація маршрутів (Blueprints)
     # from app.routes.main import main_bp  # pylint: disable=import-outside-toplevel

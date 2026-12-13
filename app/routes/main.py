@@ -99,7 +99,7 @@ def get_feedback():
     return render_template("feedback.html", menu=menu, list=message_list)
 
 
-@main_bp.route("/admin", methods=["GET", "POST"])
+@main_bp.route("/admin_lite", methods=["GET", "POST"])
 def admin_legacy():
     menu = _get_menu()
     if request.method == "POST":

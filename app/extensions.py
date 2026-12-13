@@ -1,5 +1,5 @@
 # Екземпляри розширень БЕЗ app
-# from flask_admin import Admin
+from flask_admin import Admin
 # from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import MetaData
@@ -20,4 +20,4 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 # migrate = Migrate()
-# admin = Admin(name="Верхній одяг — Адмін", template_mode="bootstrap4")
+admin = Admin(name="POLARIS — Адмін")
