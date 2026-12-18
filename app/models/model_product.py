@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.extensions import Base
 from app.settings import Config
 if TYPE_CHECKING:
-    from app.models.models_type_color import ProductType, ProductCategory
+    from app.models.models_type_color import ProductType
     from app.models.models_variant_size import ModelVariant
 
 
@@ -48,8 +48,9 @@ def build_product_slug(
     max_length: int = 255,
 ) -> str:
     # Обов'язкові частини URL, які ніколи не обрізаємо
-    if season_label == "Зима":
-        prefix_parts = [type_name, gender_label, season_label, 'утеплювач']
+    if filling_material and season_label == "Зима":
+        prefix_parts = [type_name, gender_label,
+                        season_label, 'утеплювач']
     else:
         prefix_parts = [type_name, gender_label,
                         season_label, 'матеріал верху', shell_material]
@@ -69,7 +70,7 @@ def build_product_slug(
     fixed_parts = [p for p in (prefix_slug, suffix_slug) if p]
     fixed_len = len("-".join(fixed_parts))
 
-    if season_label == "Зима":
+    if filling_material and season_label == "Зима":
         if filling_slug:
             # Вираховуємо вільне місце для утеплювача з урахуванням розділового дефіса
             available_len = max_length - fixed_len - (1 if fixed_parts else 0)
@@ -89,18 +90,18 @@ def build_product_slug(
 #     OUTERWEAR = "outerwear"
 
 
-class GenderEnum(str, enum.Enum):
-    MEN = "men"
-    WOMEN = "women"
-    KIDS = "kids"
-    UNISEX = "unisex"
+class GenderEnum(enum.StrEnum):
+    MEN = "MEN"
+    WOMEN = "WOMEN"
+    KIDS = "KIDS"
+    UNISEX = "UNISEX"
 
 
-class SeasonEnum(str, enum.Enum):
-    WINTER = "winter"
-    DEMI = "demi"
-    EURO_WINTER = "euro_winter"
-    SUMMER = "summer"
+class SeasonEnum(enum.StrEnum):
+    WINTER = "WINTER"
+    DEMI = "DEMI"
+    EURO_WINTER = "EURO_WINTER"
+    SUMMER = "SUMMER"
 
 
 # CATEGORY_LABELS: dict[CategoryEnum, str] = {
@@ -136,11 +137,11 @@ class ProductModel(Base):
     #     nullable=False,
     #     index=True,
     # )
-    product_category_id: Mapped[int] = mapped_column(
-        ForeignKey("product_categories.id", ondelete="RESTRICT"),
-        nullable=False,
-        index=True,
-    )
+    # product_category_id: Mapped[int] = mapped_column(
+    #     ForeignKey("product_categories.id", ondelete="RESTRICT"),
+    #     nullable=False,
+    #     index=True,
+    # )
     product_type_id: Mapped[int] = mapped_column(
         ForeignKey("product_types.id", ondelete="RESTRICT"),
         nullable=False,
@@ -172,6 +173,8 @@ class ProductModel(Base):
     is_new: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, index=True)
 
+    shop_id: Mapped[int] = mapped_column(nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -185,8 +188,8 @@ class ProductModel(Base):
     )
 
     product_type: Mapped["ProductType"] = relationship(back_populates="models")
-    product_category: Mapped["ProductCategory"] = relationship(
-        back_populates="models")
+    # product_category: Mapped["ProductCategory"] = relationship(
+    #     back_populates="models")
     variants: Mapped[list["ModelVariant"]] = relationship(
         back_populates="model",
         cascade="all, delete-orphan",

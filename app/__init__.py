@@ -1,12 +1,29 @@
 # Фабрика додатку create_app()
 from typing import TYPE_CHECKING
 from flask import Flask, g
+from flask_admin import AdminIndexView, expose
 from flask_admin.contrib.sqla import ModelView
+from sqlalchemy import select
 
 from app.extensions import db, admin     # migrate
 from app.settings import Config
+from app.models import ProductModel
+
 if TYPE_CHECKING:
     from app.models.models_type_color import ProductType
+
+
+# Створюємо власний клас для головної сторінки адмінки
+# class MyAdminIndexView(AdminIndexView):
+
+#     @expose('/')
+#     def index(self):
+#         # Тут можна зробити запити до БД і передати їх у шаблон
+#         # total_types = ProductType.query.count()
+#         total_models = db.session.execute(
+#             select(db.func.count(ProductModel.id))).scalar()
+#         print(f"Total products: {total_models}")
+#         return self.render('admin/index.html', total_models=total_models)
 
 
 def create_app(config_class: type[Config] = Config) -> Flask:
@@ -16,7 +33,9 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     # 1. Ініціалізація розширень
     db.init_app(app)
     # migrate.init_app(app, db)
-    admin.init_app(app)
+
+    # Ініціалізація Flask-Admin з власним класом MyAdminIndexView
+    # admin.init_app(app)
 
     # 2. Імпорт моделей для реєстрації метаданих у SQLAlchemy / Alembic
     from app import models  # noqa: F401  pylint: disable=import-outside-toplevel,unused-import
@@ -26,7 +45,10 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     # register_admin_views(admin, db)
 
     # from app.models.models_type_color import ProductType  # pylint: disable=import-outside-toplevel
-    admin.add_view(ModelView(models.ProductType, db.session))
+    # admin.add_view(ModelView(models.ProductType, db.session))
+
+    from app.admin import register_admin  # pylint: disable=import-outside-toplevel
+    register_admin(app, db)
 
     # 4. Реєстрація маршрутів (Blueprints)
     # from app.routes.main import main_bp  # pylint: disable=import-outside-toplevel

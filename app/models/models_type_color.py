@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 # from decimal import Decimal
-from sqlalchemy import String, Text, CheckConstraint, DateTime, text, event, inspect
+from sqlalchemy import String, Text, CheckConstraint, DateTime, ForeignKey, text, event, inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from slugify import slugify
 from app.extensions import Base
@@ -51,10 +51,17 @@ class ProductType(Base):
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     code: Mapped[str] = mapped_column(String(10), unique=True, nullable=False)
     slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    product_category_id: Mapped[int] = mapped_column(
+        ForeignKey("product_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
 
     # Розкоментуйте, коли додасте модель Models з полем product_type_id:
     models: Mapped[list["ProductModel"]] = relationship(
         back_populates="product_type")
+    product_category: Mapped["ProductCategory"] = relationship(
+        back_populates="product_types")
 
     def __repr__(self) -> str:
         return f"<ProductType(id={self.id}, name={self.name!r}, code={self.code!r}, slug={self.slug!r})>"
@@ -73,6 +80,9 @@ class BaseColor(Base):
     variants: Mapped[list["ModelVariant"]] = relationship(
         back_populates="base_color")
 
+    def __str__(self) -> str:
+        return f"{self.name} ({self.code})"
+
     def __repr__(self) -> str:
         return f"<BaseColor(id={self.id}, name={self.name!r}, hex_code={self.hex_code!r})>"
 
@@ -85,7 +95,7 @@ class ProductCategory(Base):
     slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
 
     # Розкоментуйте, коли додасте модель Models з полем product_type_id:
-    models: Mapped[list["ProductModel"]] = relationship(
+    product_types: Mapped[list["ProductType"]] = relationship(
         back_populates="product_category")
 
     def __repr__(self) -> str:

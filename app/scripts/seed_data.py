@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import create_app
@@ -14,6 +14,7 @@ from app.models import (
     SeasonEnum,
     VariantSize,
 )
+from app.models.models_variant_size import get_size_sort_order
 
 
 def recreate_tables() -> None:
@@ -73,20 +74,6 @@ def add_base_colors() -> None:
         print(f"Помилка при збереженні базових кольорів: {e}")
 
 
-def add_product_type(name: str = "Куртка", code: str = "JKT") -> None:
-    product_type = ProductType(name=name, code=code)
-    try:
-        db.session.add(product_type)
-        db.session.commit()
-        print(f"Тип продукту '{name}' ({code}) додано успішно.")
-    except IntegrityError as e:
-        db.session.rollback()
-        print(f"Не вдалося додати тип продукту (можливо, вже існує): {e.orig}")
-    except SQLAlchemyError as e:
-        db.session.rollback()
-        print(f"Помилка БД при додаванні типу продукту: {e}")
-
-
 def add_product_category(name: str = "Верхній одяг") -> None:
     product_category = ProductCategory(name=name)
     try:
@@ -102,15 +89,30 @@ def add_product_category(name: str = "Верхній одяг") -> None:
         print(f"Помилка БД при додаванні категорії продукту: {e}")
 
 
+def add_product_type(name: str = "Пальто", code: str = "COT", product_category_id=1) -> None:
+    product_type = ProductType(
+        name=name, code=code, product_category_id=product_category_id)
+    try:
+        db.session.add(product_type)
+        db.session.commit()
+        print(f"Тип продукту '{name}' ({code}) додано успішно.")
+    except IntegrityError as e:
+        db.session.rollback()
+        print(f"Не вдалося додати тип продукту (можливо, вже існує): {e.orig}")
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        print(f"Помилка БД при додаванні типу продукту: {e}")
+
+
 def add_model() -> None:
     model = ProductModel(
-        model_code="Дк 149",
+        model_code="Зп 648",
         brand="Terry",
-        product_category_id=1,
+        # product_category_id=1,
         # category=CategoryEnum.OUTERWEAR,
-        product_type_id=1,
+        product_type_id=2,
         gender=GenderEnum.WOMEN,
-        season=SeasonEnum.DEMI,
+        season=SeasonEnum.WINTER,
         shell_material="Поліестер 100%",
         filling_material="Поліестер 100%",
     )
@@ -125,7 +127,7 @@ def add_model() -> None:
 
 
 def add_model_variant(
-    model_id: int = 3,
+    model_id: int = 1,
     base_color_id: int = 1,
     color_name: str = "Чорно-фіолетовий",
     price: int = 4100,
@@ -146,15 +148,15 @@ def add_model_variant(
 
 
 def add_variant_size(
-    variant_id: int = 2,
-    size_label: str = "42",
-    size_order: int = 10,
+    variant_id: int = 1,
+    size_label: str = "XL",
+    # size_order: int = 20,
     stock_qty: int = 1,
 ) -> None:
     variant_size = VariantSize(
         variant_id=variant_id,
         size_label=size_label,
-        size_order=size_order,
+        # size_order=size_order,
         stock_qty=stock_qty,
     )
     try:
@@ -178,16 +180,38 @@ def get_type():
     ).scalar_one_or_none()
 
 
+def get_last_model_gender():
+    stmt = select(VariantSize).order_by(VariantSize.id.desc())
+    last_size = db.session.scalars(stmt).first()
+    print(get_size_sort_order(last_size.size_label) if last_size else None)
+    return last_size.variant.model.gender == 'women' if last_size else None
+
+
+def test_sql():
+    res = db.session.execute(
+        text("SELECT * FROM product_types WHERE id = 1")
+    )
+    stmt = """UPDATE variant_sizes
+                SET stock_qty = stock_qty + 1
+                WHERE variant_id = 5 AND size_label = 'L'
+            """
+    db.session.execute(text(stmt))
+    db.session.commit()
+    return res
+
+
 if __name__ == "__main__":
     app = create_app()
     with app.app_context():
         # Розкоментуйте потрібні функції перед запуском:
-        recreate_tables()
-        add_base_colors()
-        add_product_category()
-        add_product_type()
-        add_model()
+        # recreate_tables()
+        # add_base_colors()
+        # add_product_category()
+        # add_product_type()
+        # add_model()
         # add_model_variant()
-        # add_variant_size()
+        add_variant_size()
         # print(get_type())
         # print(get_model("JKT-TERR-ZK168"))
+        # print(get_last_model_gender())
+        print(list(test_sql()))
