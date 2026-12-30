@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from slugify import slugify
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text, func, event, select
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text, CheckConstraint, func, event, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 # from source.settings import Base, SUPABASE_BUCKET, SUPABASE_URL
@@ -167,6 +167,8 @@ class ProductModel(Base):
         String(200), nullable=True)
 
     image_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    short_description: Mapped[str | None] = mapped_column(
+        String(65), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, index=True)
@@ -195,6 +197,13 @@ class ProductModel(Base):
         cascade="all, delete-orphan",
     )
 
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(trim(short_description)) < 60",
+            name="check_short_description_max_length"
+        ),
+    )
+
     @property
     def gender_label(self) -> str:
         return GENDER_LABELS[self.gender]
@@ -220,8 +229,32 @@ class ProductModel(Base):
         thumb_path = f"{base}_thumb{ext}"
         return f"{Config.SUPABASE_URL}/storage/v1/object/public/{Config.SUPABASE_BUCKET}/{thumb_path}"
 
+    @property
+    def colors_display(self) -> str:
+        """Усі унікальні кольори варіантів моделі через кому."""
+        if not self.variants:
+            return "уточнюється"
+        # dict.fromkeys зберігає порядок і прибирає дублікати
+        unique_colors = dict.fromkeys(
+            v.display_color for v in self.variants if v.display_color
+        )
+        return ", ".join(unique_colors) if unique_colors else "уточнюється"
+
+    @property
+    def price_display(self) -> str:
+        """Ціна або діапазон 'min - max грн' за всіма варіантами."""
+        if not self.variants:
+            return "за запитом"
+        prices = [v.price for v in self.variants if v.price is not None]
+        if not prices:
+            return "за запитом"
+        min_p, max_p = min(prices), max(prices)
+        if min_p == max_p:
+            return f"{min_p:.0f} грн"
+        return f"{min_p:.0f} - {max_p:.0f} грн"
+
     def __repr__(self) -> str:
-        return f"<ProductModel(id={self.id}, sku_base={self.sku_base!r}, model_code={self.model_code!r}, gender={self.gender_label})>"
+        return f"<ProductModel(id={self.id}, sku_base={self.sku_base!r}, {self.brand}, model_code={self.model_code!r}, gender={self.gender_label})>"
 
 
 # def generate_sku_base(_mapper, connection, target: ProductModel) -> None:

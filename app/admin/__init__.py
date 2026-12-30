@@ -3,14 +3,14 @@ from flask_admin.contrib.sqla import ModelView
 # from sqlalchemy import select
 from app.extensions import admin
 
-from app.admin.view_test import CustomModelView
+# from app.admin.view_test import CustomModelView
 from app.admin.view_index import MyAdminIndexView
 from app.admin.views import (
     ProductModelAdminView,
-    ProductTypeAdminView,
     ModelVariantStandaloneView,
-    VariantSizeInlineForm
 )
+from app.admin.view_type_and_sizes import ProductTypeAdminView, VariantSizeAdminView
+from app.admin.view_feedback import FeedbackAdminView
 
 from app.models import (
     FeedbackMessage,
@@ -40,12 +40,20 @@ def register_admin(app, db) -> None:
     # admin.add_view(CustomModelView(ProductModel, db.session))
 
     admin.add_view(
-        ProductModelAdminView(ProductModel, db.session, name="Моделі одягу")
-    )
-    admin.add_view(
         ProductTypeAdminView(ProductType, db.session, name="Типи товарів")
     )
     admin.add_view(
+        ProductModelAdminView(ProductModel, db.session, name="Моделі одягу")
+    )
+    admin.add_view(
         ModelVariantStandaloneView(
-            ModelVariant, db.session, name="Варіанти (Кольори)")
+            ModelVariant, db.session, name="Варіанти моделі(Кольори)")
+    )
+    admin.add_view(
+        VariantSizeAdminView(VariantSize, db.session,
+                             name="Склад(Залишки розмірів)")
+    )
+    admin.add_view(
+        FeedbackAdminView(FeedbackMessage, db.session,
+                          name="Повідомлення клієнтів")
     )

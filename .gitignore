@@ -22,6 +22,8 @@ ENV/
 # Системні файли Windows
 Thumbs.db
 Desktop.ini
+# скриті системні файли macOS
+**/.DS_Store
 
-# Тесовий
+# Тестовий
 test.py

@@ -5,6 +5,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from sqlalchemy.pool import NullPool
 
 # Корінь проєкту (на рівень вище папки app/)
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,6 +35,7 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
+        "poolclass": NullPool,
         "pool_pre_ping": True,
     }
 
@@ -41,3 +43,6 @@ class Config:
     SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
     SUPABASE_KEY = os.getenv("SUPABASE_SECRET_KEY", "abc")
     SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "product_photos")
+
+    ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "")
+    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")

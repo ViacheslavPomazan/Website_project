@@ -2,12 +2,13 @@ from sqlalchemy import select, func
 from flask_admin import AdminIndexView, expose
 from app.extensions import db
 
+from app.admin.auth_admin import BasicAuthAdminMixin
 from app.models import ProductModel
 
 # Створюємо власний клас для головної сторінки адмінки
 
 
-class MyAdminIndexView(AdminIndexView):
+class MyAdminIndexView(BasicAuthAdminMixin, AdminIndexView):
 
     @expose('/')
     def index(self):

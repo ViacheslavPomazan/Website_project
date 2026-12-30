@@ -71,13 +71,13 @@ class FDataBase:
             return False
 
 
-@legacy_images_bp.route("/")
-def index():
+@legacy_images_bp.route("/lite_index")
+def lite_index():
     menu = current_app.config.get("MENU", DEFAULT_MENU)
     db_lite = get_db()
     dbase = FDataBase(db_lite)
     products = dbase.get_product_atributes()
-    return render_template("index.html", menu=menu, products=products)
+    return render_template("lite_index.html", menu=menu, products=products)
 
 
 @legacy_images_bp.route("/image/<int:image_id>")

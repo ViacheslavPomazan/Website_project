@@ -12,11 +12,13 @@ from flask import (
     url_for,
 )
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.forms import ContactForm
-from app.models import FeedbackMessage
+from app.models import FeedbackMessage, ProductModel, ModelVariant
+
 
 if TYPE_CHECKING:
     from app.routes.legacy_images import FDataBase, get_db
@@ -33,6 +35,65 @@ DEFAULT_MENU = [
 
 def _get_menu() -> list[dict[str, str]]:
     return current_app.config.get("MENU", DEFAULT_MENU)
+
+
+class SupabaseDB:
+
+    def get_products_attr(self):
+        # stmt = """SELECT brand, model_code FROM models WHERE id = 15"""
+        with current_app.app_context():
+            try:
+                # res = db.session.execute(text(stmt))
+                res = db.session.execute(select(ProductModel.brand, ProductModel.model_code).where(
+                    ProductModel.product_type_id == 2))
+                return res
+            except SQLAlchemyError as e:
+                print(e)
+
+
+@main_bp.route("/test_sb")
+def test_sb():
+    print(url_for("main.test_sb"))
+    dbase = SupabaseDB()
+    res = dbase.get_products_attr()
+    if res:
+        print("res=", list(res)[0][0])
+    return render_template("base.html")
+
+
+@main_bp.route("/")
+def index():
+    menu = _get_menu()
+    gender_param = request.args.get("gender", "WOMEN").upper()
+    selected_gender = gender_param if gender_param in {
+        "WOMEN", "MEN"} else "WOMEN"
+
+    products = []
+    try:
+        stmt = (
+            select(ProductModel)
+            .options(
+                selectinload(ProductModel.variants).selectinload(
+                    ModelVariant.base_color)
+            )
+            .where(
+                ProductModel.is_active.is_(True),
+                ProductModel.gender == selected_gender,
+            )
+            .order_by(ProductModel.is_new.desc(), ProductModel.id.desc())
+        )
+        products = db.session.scalars(stmt).all()
+    except SQLAlchemyError as exc:
+        current_app.logger.error(
+            "Помилка завантаження вітрини з Supabase: %s", exc)
+        flash("Не вдалося завантажити товари. Спробуйте пізніше.", "error")
+
+    return render_template(
+        "index.html",
+        menu=menu,
+        products=products,
+        selected_gender=selected_gender,
+    )
 
 
 @main_bp.route("/about")

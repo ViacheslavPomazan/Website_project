@@ -2,8 +2,8 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from slugify import slugify
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, CheckConstraint, event, func, select, text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, CheckConstraint, event, func, select
+from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 # from slugify import slugify
 from app.extensions import Base
 
@@ -302,6 +302,35 @@ def generate_size_sku_and_order(_mapper, connection, target: VariantSize) -> Non
     # stmt = """SELECT * FROM variant_sizes WHERE variant_id = 6"""
     # res = connection.execute(text(stmt))
     # print(list(res))
+
+
+class StockNotEmptyError(ValueError):
+    """Викидається при спробі видалити варіант або розмір із залишком > 0."""
+
+
+def prevent_delete_with_stock(session: Session, _flush_context, _instances) -> None:
+    for obj in list(session.deleted):
+        if isinstance(obj, ModelVariant):
+            non_empty = [
+                f"{s.size_label} ({s.stock_qty} шт.)"
+                for s in obj.sizes
+                if s.stock_qty > 0
+            ]
+            if non_empty:
+                color_info = obj.display_color or obj.sku_variant
+                raise StockNotEmptyError(
+                    f"Варіант «{color_info}» не можна видалити: на складі є залишки "
+                    f"({', '.join(non_empty)}). Спочатку обнуліть їх."
+                )
+
+        elif isinstance(obj, VariantSize) and obj.stock_qty > 0:
+            raise StockNotEmptyError(
+                f"Розмір «{obj.size_label}» ({obj.sku}) не можна видалити: "
+                f"на складі є {obj.stock_qty} шт. Спочатку обнуліть залишок."
+            )
+
+
+event.listen(Session, "before_flush", prevent_delete_with_stock)
 
 
 event.listen(ModelVariant, "before_insert", generate_variant_sku)

@@ -37,26 +37,6 @@
         </div>
     </section>
 
-    <!-- <h1>Нові надходження</h1>
-    <h3>Зима 2026 - 2027:</h3>
-    <div class="images-container" style="display: flex; flex-wrap: wrap; gap: 20px;">
-
-        {% for product in products %}
-        <div class="product-card" style="border: 1px solid #ccc; padding: 15px; border-radius: 8px; width: 320px;">
-
-            Картинка робить запит за image_id
-            <img src="{{ url_for('legacy_images.get_image', image_id=product['image_id']) }}" alt="{{ product['name'] }}" width="300" style="display: block; margin-bottom: 10px;">
-
-            Виведення атрибутів під картинкою
-            <h4 style="margin: 5px 0;">{{ product['name'] }}</h4>
-            <p style="margin: 5px 0; color: #555;">Модель: {{ product['model'] }}</p>
-            <p style="margin: 5px 0; color: #555;">Колір: {{ product['color'] }}</p>
-            <p style="margin: 5px 0; font-weight: bold; color: #e44d26;">Ціна: {{ product['price'] }} грн</p>
-
-        </div>
-        {% endfor %}
-
-    </div>  -->
 
     <!-- ДОДАНО: Новий блок "Нові надходження" за макетом tentree.com -->
     <section class="new-arrivals-section container">
@@ -67,10 +47,11 @@
                 <!-- ЗМІНЕНО: Заголовок і сезон об'єднано в один рядок -->
                 <h2 class="section-title">Нові надходження. Зима 2026 - 2027</h2>
 
-                <!-- ДОДАНО: Підменю категорій (Жіночі - по дефолту) -->
                 <div class="category-tabs">
-                    <a href="#" class="tab-link active">Жіночі</a>
-                    <a href="#" class="tab-link">Чоловічі</a>
+                    <a href="{{ url_for('main.index', gender='WOMEN') }}"
+                        class="tab-link {% if selected_gender == 'WOMEN' %}active{% endif %}">Жіночі</a>
+                    <a href="{{ url_for('main.index', gender='MEN') }}"
+                        class="tab-link {% if selected_gender == 'MEN' %}active{% endif %}">Чоловічі</a>
                 </div>
             </div>
 
@@ -84,18 +65,20 @@
         <!-- ЗМІНЕНО: Стрічка карток продуктів (всі в один рядок без переносу, без inline-стилів) -->
         <div class="products-slider" id="productsSlider">
             {% for product in products %}
+            {% set first_variant = product.variants[0] if product.variants else None %}
+            {% set img_src = product.thumb_url or product.image_url or url_for('static', filename='images/favicon.png')
+            %}
             <div class="product-card">
-                <!-- Контейнер для зображення -->
                 <div class="product-image-wrapper">
-                    <img src="{{ url_for('legacy_images.get_image', image_id=product['image_id']) }}"
-                        alt="{{ product['name'] }}" class="product-image">
+                    <img src="{{ img_src }}" alt="{{ product.brand or '' }} {{ product.model_code }}"
+                        class="product-image" loading="lazy">
                 </div>
 
-                <!-- Текстова інформація під зображенням -->
                 <div class="product-info">
-                    <h4 class="product-name">{{ product['name'] }}</h4>
-                    <p class="product-color">Колір: {{ product['color'] }}</p>
-                    <p class="product-price">Ціна: {{ product['price'] }} грн</p>
+                    <h4 class="product-name">{{ product.brand }} {{ product.model_code }}</h4>
+                    <p class="product-color"> {{product.short_description}}</p>
+                    <p class="product-color">Колір: {{ product.colors_display }}</p>
+                    <p class="product-price">Ціна: {{ product.price_display }}</p>
                 </div>
             </div>
             {% endfor %}

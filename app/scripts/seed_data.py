@@ -89,6 +89,48 @@ def add_product_category(name: str = "Верхній одяг") -> None:
         print(f"Помилка БД при додаванні категорії продукту: {e}")
 
 
+def add_all_product_types() -> None:
+    colors_data = [
+        {"name": "Куртка", "code": "JKT",  "product_category_id": 1},
+        {"name": "Пуховик", "code": "DWN",  "product_category_id": 1},
+        {"name": "Пальто", "code": "COT",  "product_category_id": 1},
+        {"name": "Тренч", "code": "TRN",  "product_category_id": 1},
+        {"name": "Парка", "code": "PRK",  "product_category_id": 1},
+        {"name": "Вітровка", "code": "WND",  "product_category_id": 1},
+        {"name": "Жилет", "code": "VST",  "product_category_id": 1},
+        {"name": "Дублянка", "code": "SHP",  "product_category_id": 1},
+        {"name": "Шуба", "code": "FUR",  "product_category_id": 1}
+    ]
+
+    try:
+        added_count = 0
+        updated_count = 0
+
+        for item in colors_data:
+            existing_type = db.session.execute(
+                select(ProductType).where(ProductType.name == item["name"])
+            ).scalar_one_or_none()
+
+            if not existing_type:
+                new_type = ProductType(
+                    name=item["name"],
+                    code=item["code"],
+                    product_category_id=item["product_category_id"]
+                )
+                db.session.add(new_type)
+                added_count += 1
+            elif not getattr(existing_type, "code", None):
+                existing_type.code = item["code"]
+                updated_count += 1
+
+        db.session.commit()
+        print(
+            f"Додано типів: {added_count}, оновлено кодів: {updated_count}.")
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        print(f"Помилка при збереженні типів одягу: {e}")
+
+
 def add_product_type(name: str = "Пальто", code: str = "COT", product_category_id=1) -> None:
     product_type = ProductType(
         name=name, code=code, product_category_id=product_category_id)
@@ -106,15 +148,16 @@ def add_product_type(name: str = "Пальто", code: str = "COT", product_cate
 
 def add_model() -> None:
     model = ProductModel(
-        model_code="Зп 648",
+        model_code="Дк 149",
         brand="Terry",
         # product_category_id=1,
         # category=CategoryEnum.OUTERWEAR,
-        product_type_id=2,
+        product_type_id=1,
         gender=GenderEnum.WOMEN,
-        season=SeasonEnum.WINTER,
+        season=SeasonEnum.DEMI,
         shell_material="Поліестер 100%",
         filling_material="Поліестер 100%",
+        short_description="Коротка утеплена куртка з капюшоном"
     )
     try:
         print(model.gender_label)
@@ -128,14 +171,14 @@ def add_model() -> None:
 
 def add_model_variant(
     model_id: int = 1,
-    base_color_id: int = 1,
-    color_name: str = "Чорно-фіолетовий",
+    base_color_id: int = 6,
+    # color_name: str = "",
     price: int = 4100,
 ) -> None:
     model_variant = ModelVariant(
         model_id=model_id,
         base_color_id=base_color_id,
-        color_name=color_name,
+        # color_name=color_name,
         price=price,
     )
     try:
@@ -207,11 +250,11 @@ if __name__ == "__main__":
         # recreate_tables()
         # add_base_colors()
         # add_product_category()
-        # add_product_type()
-        # add_model()
-        # add_model_variant()
-        add_variant_size()
+        # add_all_product_types()
+        add_model()
+        add_model_variant()
+        # add_variant_size()
         # print(get_type())
         # print(get_model("JKT-TERR-ZK168"))
         # print(get_last_model_gender())
-        print(list(test_sql()))
+        # print(list(test_sql()))

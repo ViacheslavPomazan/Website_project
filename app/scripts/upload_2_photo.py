@@ -29,6 +29,7 @@ def test_upload_from_laptop(sku_base: str, local_file_path: str) -> None:
         db.session.commit()
 
         print(f"Збережено в БД: {model.image_path}")
+        # за допомогою @property в ProductModel формуються автоматично повні шляхи
         print(f"Картка товару  (1200px): {model.image_url}")
         print(f"Каталог (450px):       {model.thumb_url}")
     except ValueError as e:

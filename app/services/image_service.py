@@ -13,6 +13,9 @@ from app.settings import Config
 ALLOWED_FORMATS = {"JPEG", "JPG", "PNG", "WEBP"}
 
 
+# Такий підхід поєднує два режими роботи, які зустрічаються у вашому проєкті:
+# усередині активного Flask-додатку (під час запитів або в межах with app.app_context():)
+# і поза контекстом додатка
 def _get_storage_config() -> tuple[str, str, str]:
     """Повертає (supabase_url, supabase_key, bucket_name) з поточного конфігу або Config."""
     if has_app_context():
@@ -33,6 +36,9 @@ def _get_storage_config() -> tuple[str, str, str]:
     return url, key, bucket
 
 
+# Перевага підходу з supabase, bucket_name = _get_supabase_client() полягає в керованому життєвому циклі
+#  конфігурації та клієнта під час роботи Flask-додатку, тоді як створення supabase = create_client(...)
+# і зчитування SUPABASE_BUCKET на рівні модуля спрацьовують лише один раз під час першого import.
 def _get_supabase_client() -> tuple[Client, str]:
     """Створює клієнт Supabase та повертає його разом із назвою бакета."""
     url, key, bucket = _get_storage_config()
